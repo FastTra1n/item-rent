@@ -61,14 +61,12 @@ class BookingForm(forms.ModelForm):
 
         fields = [
             "item",
-            "user",
             "start_date",
             "end_date",
         ]
 
         labels = {
             "item": "Вещь",
-            "user": "Арендатор",
             "start_date": "Начало аренды",
             "end_date": "Окончание аренды",
         }
@@ -80,9 +78,6 @@ class BookingForm(forms.ModelForm):
 
         widgets = {
             "item": forms.Select(
-                attrs={"class": "form-select"},
-            ),
-            "user": forms.Select(
                 attrs={"class": "form-select"},
             ),
             "start_date": forms.DateInput(
@@ -102,7 +97,7 @@ class BookingForm(forms.ModelForm):
         }
 
     def clean_start_date(self):
-        start_date = self.cleaned_data["start_date"], "%Y-%m-%d"
+        start_date = self.cleaned_data["start_date"]
 
         if start_date < timezone.localdate():
             raise forms.ValidationError("Нельзя начать аренду в прошлом.")

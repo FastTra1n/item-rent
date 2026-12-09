@@ -2,13 +2,14 @@ from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Round
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.views.generic import DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from bookings.models import Booking
 from items.models import Item
-from users.models import User
+from users.models import RenterAccountLink, User
 
 from .forms import BookingFilterForm, BookingForm
 
@@ -104,105 +105,62 @@ class BookingDetailView(BookingNotFoundMixin, DetailView):
         return Booking.objects.select_related("item", "user")
 
 
-def booking_create(request):
-    if request.method == "POST":
-        form = BookingForm(request.POST)
+class BookingFormViewMixin:
+    model = Booking
+    form_class = BookingForm
+    template_name = "bookings/booking_form.html"
+    context_object_name = "booking"
+    success_url = reverse_lazy("bookings:bookings")
 
-        if form.is_valid():
-            item = form.cleaned_data["item"]
-            start = form.cleaned_data["start_date"]
-            end = form.cleaned_data["end_date"]
+    def form_valid(self, form):
+        overlapping = Booking.objects.active().filter(
+            item=form.cleaned_data["item"],
+            start_date__lte=form.cleaned_data["end_date"],
+            end_date__gte=form.cleaned_data["start_date"],
+        )
 
-            is_booked = (
-                Booking.objects.active()
-                .filter(
-                    item=item,
-                    start_date__lte=end,
-                    end_date__gte=start,
-                )
-                .exists()
-            )
+        if self.object is not None:
+            overlapping = overlapping.exclude(pk=self.object.pk)
 
-            if is_booked:
-                form.add_error(
-                    None,
-                    "Вещь уже забронирована на выбранный период.",
-                )
-            else:
-                form.save()
-                return redirect("bookings:bookings")
-    else:
+        if overlapping.exists():
+            form.add_error(None, "Вещь уже забронирована на выбранный период.")
+            return self.form_invalid(form)
+
+        return super().form_valid(form)
+
+
+class BookingCreateView(BookingFormViewMixin, CreateView):
+    def get_initial(self):
+        initial = super().get_initial()
         today = timezone.localdate()
+        initial.update(start_date=today, end_date=today)
+        return initial
 
-        form = BookingForm(
-            initial={
-                "start_date": today,
-                "end_date": today,
-            },
+    def form_valid(self, form):
+        auth_user = self.request.user
+        if not auth_user.is_authenticated:
+            form.add_error(None, "Войдите в систему, чтобы создать бронирование.")
+            return self.form_invalid(form)
+
+        link = (
+            RenterAccountLink.objects.select_related("renter")
+            .filter(account=self.request.user)
+            .first()
         )
 
-    return render(
-        request,
-        "bookings/booking_form.html",
-        {"form": form},
-    )
+        if link is None:
+            form.add_error(None, "Для этой учётной записи не настроен арендатор.")
+            return self.form_invalid(form)
+
+        form.instance.user = link.renter
+        return super().form_valid(form)
 
 
-def booking_update(request, booking_id):
-    try:
-        booking = get_object_or_404(
-            Booking.objects.active(),
-            pk=booking_id,
-        )
-    except Http404:
-        return render(
-            request,
-            "bookings/booking_detail.html",
-            {},
-            status=404,
-        )
+class BookingUpdateView(BookingNotFoundMixin, BookingFormViewMixin, UpdateView):
+    pk_url_kwarg = "booking_id"
 
-    if request.method == "POST":
-        form = BookingForm(
-            request.POST,
-            instance=booking,
-        )
-
-        if form.is_valid():
-            item = form.cleaned_data["item"]
-            start = form.cleaned_data["start_date"]
-            end = form.cleaned_data["end_date"]
-
-            is_booked = (
-                Booking.objects.active()
-                .filter(
-                    item=item,
-                    start_date__lte=end,
-                    end_date__gte=start,
-                )
-                .exclude(pk=booking.pk)
-                .exists()
-            )
-
-            if is_booked:
-                form.add_error(
-                    None,
-                    "Вещь уже забронирована на выбранный период.",
-                )
-            else:
-                form.save()
-                return redirect("bookings:bookings")
-    else:
-        form = BookingForm(instance=booking)
-
-    return render(
-        request,
-        "bookings/booking_form.html",
-        {
-            "form": form,
-            "booking": booking,
-        },
-    )
+    def get_queryset(self):
+        return Booking.objects.active()
 
 
 @require_POST
