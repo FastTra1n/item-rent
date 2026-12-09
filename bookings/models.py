@@ -39,7 +39,6 @@ class Booking(models.Model):
     )
     start_date = models.DateField("Дата начала аренды")
     end_date = models.DateField("Дата окончания аренды")
-    is_cancelled = models.BooleanField("Бронирование отменено", default=False)
 
     class Status(models.TextChoices):
         ACTIVE = "active", "Активно"
