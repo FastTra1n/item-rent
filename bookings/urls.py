@@ -5,7 +5,7 @@ from . import views
 app_name = "bookings"
 
 urlpatterns = [
-    path("", views.bookings_list, name="bookings"),
+    path("", views.BookingListView.as_view(), name="bookings"),
     path("<int:booking_id>/", views.booking_detail, name="detail"),
     path("create/", views.booking_create, name="booking_create"),
     path("<int:booking_id>/edit/", views.booking_update, name="booking_update"),

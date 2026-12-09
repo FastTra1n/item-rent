@@ -3,8 +3,9 @@
 {% block title %}Бронирования{% endblock %}
 
 {% block content %}
-<h1>Список бронирований</h1>
-<p class="text-muted">Найдено активных бронирований: {{ page_obj.paginator.count }}</p>
+<h1>{{ page_title }}</h1>
+<p>{{ page_description }}</p>
+<p class="text-muted">Найдено активных бронирований: {{ total_bookings }}</p>
 <a href="{% url 'bookings:booking_create' %}" class="btn btn-primary mb-3">
   Создать бронирование
 </a>

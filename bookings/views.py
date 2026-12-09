@@ -1,4 +1,4 @@
-from django.core.paginator import Paginator
+from django.views.generic import ListView
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Round
 from django.http import Http404
@@ -13,78 +13,73 @@ from users.models import User
 from .forms import BookingFilterForm, BookingForm
 
 
-def bookings_list(request):
-    form = BookingFilterForm(request.GET or None)
-
-    bookings = Booking.objects.active()
-
-    booking_date = None
-    item_id = None
-    user_id = None
-    sort = "date"
-    error = None
-
-    if form.is_valid():
-        booking_date = form.cleaned_data["date"]
-        item = form.cleaned_data["item"]
-        user = form.cleaned_data["user"]
-        sort = form.cleaned_data["sort"] or "date"
-
-        item_id = item.pk if item else None
-        user_id = user.pk if user else None
-
-        if booking_date:
-            bookings = bookings.for_date(booking_date)
-
-        if item_id:
-            bookings = bookings.filter(item_id=item_id)
-
-        if user_id:
-            bookings = bookings.filter(user_id=user_id)
-
-    elif form.is_bound:
-        error = "Проверьте корректность параметров фильтрации."
-
-    if error:
-        bookings = bookings.none()
-
-    sort_fields = {
-        "date": "start_date",
-        "date_desc": "-start_date",
-        "item": "item__name",
-        "user": "user__name",
+class BookingListView(ListView):
+    model = Booking
+    template_name = "bookings/booking_list.html"
+    context_object_name = "bookings"
+    paginate_by = 5
+    allow_empty = True
+    extra_context = {
+        "page_title": "Список бронирований",
+        "page_description": "Просмотр и фильтрация активных бронирований",
     }
 
-    if sort not in sort_fields:
+    def get_queryset(self):
+        self.filter_form = BookingFilterForm(self.request.GET or None)
+        self.filter_error = None
+
+        bookings = Booking.objects.active()
         sort = "date"
 
-    bookings = (
-        bookings.annotate(
-            item_name=F("item__name"),
-            user_name=F("user__name"),
+        if self.filter_form.is_valid():
+            filters = self.filter_form.cleaned_data
+            booking_date = filters["date"]
+            item = filters["item"]
+            user = filters["user"]
+            sort = filters["sort"] or "date"
+
+            if booking_date:
+                bookings = bookings.for_date(booking_date)
+
+            if item is not None:
+                bookings = bookings.filter(item=item)
+
+            if user is not None:
+                bookings = bookings.filter(user=user)
+
+        elif self.filter_form.is_bound:
+            self.filter_error = "Проверьте корректность параметров фильтрации."
+            bookings = bookings.none()
+
+        sort_fields = {
+            "date": "start_date",
+            "date_desc": "-start_date",
+            "item": "item__name",
+            "user": "user__name",
+        }
+
+        return (
+            bookings.annotate(
+                item_name=F("item__name"),
+                user_name=F("user__name"),
+            )
+            .values(
+                "id",
+                "item_name",
+                "user_name",
+                "start_date",
+                "end_date",
+                "status",
+            )
+            .order_by(sort_fields[sort], "pk")
         )
-        .values(
-            "id",
-            "item_name",
-            "user_name",
-            "start_date",
-            "end_date",
-            "status",
-        )
-        .order_by(sort_fields[sort], "pk")
-    )
 
-    paginator = Paginator(bookings, 5)
-    page_obj = paginator.get_page(request.GET.get("page"))
-
-    context = {
-        "form": form,
-        "page_obj": page_obj,
-        "error": error,
-    }
-
-    return render(request, "bookings/booking_list.html", context)
-
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = self.filter_form
+        context["error"] = self.filter_error
+        context["total_bookings"] = context["paginator"].count
+        return context
 
 def booking_detail(request, booking_id):
     booking = (
