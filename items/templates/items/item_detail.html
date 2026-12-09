@@ -1,13 +1,5 @@
 {% extends "base.html" %}
 
-{% block title %}
-  {% if item %}
-    {{ item.name }}
-  {% else %}
-    Вещь не найдена
-  {% endif %}
-{% endblock %}
-
 {% block content %}
 {% if item %}
   <div class="card shadow">

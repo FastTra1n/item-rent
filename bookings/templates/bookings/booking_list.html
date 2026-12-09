@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Бронирования{% endblock %}
-
 {% block content %}
-<h1>{{ page_title }}</h1>
+<h1>{{ title }}</h1>
 <p>{{ page_description }}</p>
 <p class="text-muted">Найдено активных бронирований: {{ total_bookings }}</p>
 <a href="{% url 'bookings:booking_create' %}" class="btn btn-primary mb-3">

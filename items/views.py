@@ -2,11 +2,15 @@ import re
 from datetime import UTC, datetime
 
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render, redirect
+from django.shortcuts import redirect, render
+from django.views.generic import DetailView
 
-from items.models import Item
 from bookings.models import Booking
+from items.models import Item
+from rently.utils import DataMixin
+
 from .forms import ItemForm
+
 
 def items_list(request):
     q = request.GET.get("q", "").strip()[:200]
@@ -19,30 +23,38 @@ def items_list(request):
     return render(request, "items/item_list.html", context)
 
 
-def item_detail(request, slug):
-    try:
-        item = get_object_or_404(
-            Item.objects.select_related("owner"),
-            slug=slug,
+class ItemDetailView(DataMixin, DetailView):
+    model = Item
+    template_name = "items/item_detail.html"
+    context_object_name = "item"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+
+    def get_queryset(self):
+        return Item.objects.select_related("owner")
+
+    def get(self, request, *args, **kwargs):
+        try:
+            return super().get(request, *args, **kwargs)
+        except Http404:
+            return render(
+                request,
+                self.template_name,
+                {"item": None},
+                status=404,
+            )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = datetime.now(tz=UTC).date().isoformat()
+        is_occupied = self.object.bookings.active().for_date(today).exists()
+
+        return self.get_mixin_context(
+            context,
+            title=f"Вещь – {self.object.name}",
+            status="забронировано" if is_occupied else "доступно",
+            badge="bg-danger" if is_occupied else "bg-success",
         )
-    except Http404:
-        return render(
-            request,
-            "items/item_detail.html",
-            {"item": None},
-            status=404,
-        )
-
-    today = datetime.now(tz=UTC).date().isoformat()
-    is_occupied = item.bookings.active().for_date(today).exists()
-
-    context = {
-        "item": item,
-        "status": "доступно" if not is_occupied else "забронировано",
-        "badge": "bg-success" if not is_occupied else "bg-danger",
-    }
-
-    return render(request, "items/item_detail.html", context, status=200)
 
 
 def available_items(request):
@@ -77,8 +89,7 @@ def available_items(request):
                 error = "Укажите корректную дату."
             else:
                 booked_item_ids = (
-                    Booking.objects
-                    .active()
+                    Booking.objects.active()
                     .filter(
                         start_date__lte=end,
                         end_date__gte=start,
@@ -98,6 +109,7 @@ def available_items(request):
     }
 
     return render(request, "items/available.html", context)
+
 
 def item_create(request):
     if request.method == "POST":

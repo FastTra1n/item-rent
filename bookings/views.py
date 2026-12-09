@@ -9,19 +9,19 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from bookings.models import Booking
 from items.models import Item
+from rently.utils import DataMixin
 from users.models import RenterAccountLink, User
 
 from .forms import BookingFilterForm, BookingForm
 
 
-class BookingListView(ListView):
+class BookingListView(DataMixin, ListView):
+    title_page = "Список бронирований"
     model = Booking
     template_name = "bookings/booking_list.html"
     context_object_name = "bookings"
-    paginate_by = 5
     allow_empty = True
     extra_context = {
-        "page_title": "Список бронирований",
         "page_description": "Просмотр и фильтрация активных бронирований",
     }
 
@@ -95,7 +95,7 @@ class BookingNotFoundMixin:
             )
 
 
-class BookingDetailView(BookingNotFoundMixin, DetailView):
+class BookingDetailView(DataMixin, BookingNotFoundMixin, DetailView):
     model = Booking
     template_name = "bookings/booking_detail.html"
     context_object_name = "booking"
@@ -103,6 +103,13 @@ class BookingDetailView(BookingNotFoundMixin, DetailView):
 
     def get_queryset(self):
         return Booking.objects.select_related("item", "user")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return self.get_mixin_context(
+            context,
+            title=f"Бронирование №{self.object.pk}",
+        )
 
 
 class BookingFormViewMixin:
@@ -129,7 +136,9 @@ class BookingFormViewMixin:
         return super().form_valid(form)
 
 
-class BookingCreateView(BookingFormViewMixin, CreateView):
+class BookingCreateView(DataMixin, BookingFormViewMixin, CreateView):
+    title_page = "Создание бронирования"
+
     def get_initial(self):
         initial = super().get_initial()
         today = timezone.localdate()
@@ -156,7 +165,10 @@ class BookingCreateView(BookingFormViewMixin, CreateView):
         return super().form_valid(form)
 
 
-class BookingUpdateView(BookingNotFoundMixin, BookingFormViewMixin, UpdateView):
+class BookingUpdateView(
+    DataMixin, BookingNotFoundMixin, BookingFormViewMixin, UpdateView
+):
+    title_page = "Редактирование бронирования"
     pk_url_kwarg = "booking_id"
 
     def get_queryset(self):
