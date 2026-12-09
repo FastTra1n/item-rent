@@ -1,10 +1,10 @@
-from django.views.generic import ListView
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Round
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.views.generic import DetailView, ListView
 
 from bookings.models import Booking
 from items.models import Item
@@ -81,19 +81,27 @@ class BookingListView(ListView):
         context["total_bookings"] = context["paginator"].count
         return context
 
-def booking_detail(request, booking_id):
-    booking = (
-        Booking.objects.select_related("item", "user").filter(pk=booking_id).first()
-    )
 
-    if booking is None:
-        return render(request, "bookings/booking_detail.html", context={}, status=404)
+class BookingNotFoundMixin:
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except Http404:
+            return render(
+                request,
+                "bookings/booking_detail.html",
+                status=404,
+            )
 
-    context = {
-        "booking": booking,
-    }
 
-    return render(request, "bookings/booking_detail.html", context, status=200)
+class BookingDetailView(BookingNotFoundMixin, DetailView):
+    model = Booking
+    template_name = "bookings/booking_detail.html"
+    context_object_name = "booking"
+    pk_url_kwarg = "booking_id"
+
+    def get_queryset(self):
+        return Booking.objects.select_related("item", "user")
 
 
 def booking_create(request):
