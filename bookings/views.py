@@ -1,3 +1,5 @@
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.db.models.functions import Round
 from django.http import Http404
@@ -6,7 +8,6 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
-from django.contrib.auth.mixins import LoginRequiredMixin
 
 from bookings.models import Booking
 from items.models import Item
@@ -16,7 +17,7 @@ from users.models import User
 from .forms import BookingFilterForm, BookingForm
 
 
-class BookingListView(DataMixin, ListView):
+class BookingListView(LoginRequiredMixin, DataMixin, ListView):
     title_page = "Список бронирований"
     model = Booking
     template_name = "bookings/booking_list.html"
@@ -30,14 +31,13 @@ class BookingListView(DataMixin, ListView):
         self.filter_form = BookingFilterForm(self.request.GET or None)
         self.filter_error = None
 
-        bookings = Booking.objects.active()
+        bookings = Booking.objects.active().filter(user=self.request.user)
         sort = "date"
 
         if self.filter_form.is_valid():
             filters = self.filter_form.cleaned_data
             booking_date = filters["date"]
             item = filters["item"]
-            user = filters["user"]
             sort = filters["sort"] or "date"
 
             if booking_date:
@@ -45,9 +45,6 @@ class BookingListView(DataMixin, ListView):
 
             if item is not None:
                 bookings = bookings.filter(item=item)
-
-            if user is not None:
-                bookings = bookings.filter(user=user)
 
         elif self.filter_form.is_bound:
             self.filter_error = "Проверьте корректность параметров фильтрации."
@@ -57,7 +54,6 @@ class BookingListView(DataMixin, ListView):
             "date": "start_date",
             "date_desc": "-start_date",
             "item": "item__name",
-            "user": "user__name",
         }
 
         return (
@@ -96,14 +92,18 @@ class BookingNotFoundMixin:
             )
 
 
-class BookingDetailView(DataMixin, BookingNotFoundMixin, DetailView):
+class BookingDetailView(
+    LoginRequiredMixin, DataMixin, BookingNotFoundMixin, DetailView
+):
     model = Booking
     template_name = "bookings/booking_detail.html"
     context_object_name = "booking"
     pk_url_kwarg = "booking_id"
 
     def get_queryset(self):
-        return Booking.objects.select_related("item", "user")
+        return Booking.objects.filter(user=self.request.user).select_related(
+            "item", "user"
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -137,7 +137,9 @@ class BookingFormViewMixin:
         return super().form_valid(form)
 
 
-class BookingCreateView(LoginRequiredMixin, DataMixin, BookingFormViewMixin, CreateView):
+class BookingCreateView(
+    LoginRequiredMixin, DataMixin, BookingFormViewMixin, CreateView
+):
     title_page = "Создание бронирования"
 
     def get_initial(self):
@@ -152,27 +154,33 @@ class BookingCreateView(LoginRequiredMixin, DataMixin, BookingFormViewMixin, Cre
 
 
 class BookingUpdateView(
-    DataMixin, BookingNotFoundMixin, BookingFormViewMixin, UpdateView
+    LoginRequiredMixin,
+    DataMixin,
+    BookingNotFoundMixin,
+    BookingFormViewMixin,
+    UpdateView,
 ):
     title_page = "Редактирование бронирования"
     pk_url_kwarg = "booking_id"
 
     def get_queryset(self):
-        return Booking.objects.active()
+        return Booking.objects.active().filter(user=self.request.user)
 
 
+@login_required
 @require_POST
 def booking_cancel(request, booking_id):
     try:
         booking = get_object_or_404(
             Booking.objects.active(),
             pk=booking_id,
+            user=request.user,
         )
     except Http404:
         return render(
             request,
             "bookings/booking_detail.html",
-            {},
+            {"title": "Бронирование не найдено"},
             status=404,
         )
 
