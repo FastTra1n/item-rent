@@ -32,6 +32,9 @@ INTERNAL_IPS = [
 ALLOWED_HOSTS = []
 
 
+AUTH_USER_MODEL = "users.User"
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -95,7 +98,7 @@ WSGI_APPLICATION = "rently.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "data" / "rently_orm.sqlite3",
+        "NAME": BASE_DIR / "data" / "rently_pr14.sqlite3",
     }
 }
 

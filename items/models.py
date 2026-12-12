@@ -1,18 +1,25 @@
+from django.conf import settings
 from django.db import models, transaction
 from django.db.models import F
 from django.urls import reverse
 from django.utils.text import slugify
 from unidecode import unidecode
 
-from users.models import User
-
 
 class Item(models.Model):
     name = models.CharField("Название вещи", max_length=100)
-    price = models.DecimalField("Цена аренды", max_digits=10, decimal_places=2, help_text="Стоимость одного дня аренды в рублях.",)
+    price = models.DecimalField(
+        "Цена аренды",
+        max_digits=10,
+        decimal_places=2,
+        help_text="Стоимость одного дня аренды в рублях.",
+    )
     deposit = models.PositiveIntegerField("Залог", default=0)
     owner = models.ForeignKey(
-        User, on_delete=models.PROTECT, related_name="items", verbose_name="Владелец"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="items",
+        verbose_name="Владелец",
     )
     first_day_total = models.GeneratedField(
         expression=F("price") + F("deposit"),
@@ -24,11 +31,7 @@ class Item(models.Model):
         verbose_name="Один день аренды и залог",
     )
     slug = models.SlugField(
-        "URL-идентификатор",
-        max_length=180,
-        blank=True,
-        editable=False,
-        unique=True
+        "URL-идентификатор", max_length=180, blank=True, editable=False, unique=True
     )
     image = models.ImageField(
         "Изображение",
@@ -48,7 +51,6 @@ class Item(models.Model):
             self.slug = f"{base_slug}-{self.pk}"
 
             super().save(update_fields=["slug"])
-
 
     def get_absolute_url(self):
         return reverse(

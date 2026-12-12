@@ -1,26 +1,18 @@
-from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.db import models
 
 
-class User(models.Model):
+class User(AbstractUser):
     name = models.CharField("Имя пользователя", max_length=100)
     phone = models.CharField("Контактный номер", max_length=25)
     rating = models.FloatField("Рейтинг", default=0.0)
 
+    REQUIRED_FIELDS = ["email", "name", "phone"]
+
     def __str__(self):
-        return f"{self.name} ({self.phone}) | Рейтинг: {self.rating}"
+        return f"{self.name or self.username} ({self.phone}) | Рейтинг: {self.rating}"
 
     class Meta:
         ordering = ["name", "pk"]
         verbose_name = "Пользователь"
         verbose_name_plural = "Пользователи"
-
-class RenterAccountLink(models.Model):
-    account = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-    )
-    renter = models.OneToOneField(
-        User,
-        on_delete=models.CASCADE,
-    )

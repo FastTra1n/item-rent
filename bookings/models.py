@@ -1,8 +1,8 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from items.models import Item
-from users.models import User
 
 
 class BookingQuerySet(models.QuerySet):
@@ -22,17 +22,16 @@ class BookingQuerySet(models.QuerySet):
         )
 
 
-class BookingManager(
-    models.Manager.from_queryset(BookingQuerySet)
-):
+class BookingManager(models.Manager.from_queryset(BookingQuerySet)):
     pass
+
 
 class Booking(models.Model):
     item = models.ForeignKey(
         Item, on_delete=models.PROTECT, related_name="bookings", verbose_name="Вещь"
     )
     user = models.ForeignKey(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="bookings",
         verbose_name="Арендатор",
