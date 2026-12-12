@@ -277,6 +277,9 @@ pip-selfcheck.json
 
 # End of https://www.toptal.com/developers/gitignore/api/python,venv,django
 
+# Emails folder
+/sent_emails/
+
 # DB
 rently_orm.sqlite3
 rently_pr14.sqlite3

@@ -34,6 +34,13 @@ ALLOWED_HOSTS = []
 
 AUTH_USER_MODEL = "users.User"
 
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"
+DEFAULT_FROM_EMAIL = "rently@example.com"
+
+LOGIN_URL = "users:login"
+LOGIN_REDIRECT_URL = "homepage:index"
+LOGOUT_REDIRECT_URL = "homepage:index"
 
 # Application definition
 
@@ -44,13 +51,11 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     # Мои приложения
     "homepage",
     "items",
     "bookings",
     "users",
-
     # Инструменты анализа запросов и отладки
     "debug_toolbar",
 ]
@@ -81,7 +86,6 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-
                 # Контекстный процессор
                 "items.context_processors.item_context",
             ],
