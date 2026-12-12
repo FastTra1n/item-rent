@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mx-auto my-4" style="max-width: 36rem">
+  <h1>{{ title }}</h1>
+
+  {% if show_profile %}
+    <p>Логин – {{ object.username }}</p>
+  {% endif %}
+
+  {% if reset_confirm and not validlink %}
+    <p>Ссылка недействительна или уже использована.</p>
+    <a href="{% url 'users:password_reset' %}">Запросить новую ссылку</a>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+      <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+    </form>
+  {% endif %}
+
+  {% if show_login_links %}
+    <p class="mt-3">
+      <a href="{% url 'users:register' %}">Регистрация</a> ·
+      <a href="{% url 'users:password_reset' %}">Забыли пароль?</a>
+    </p>
+  {% endif %}
+</div>
+{% endblock %}

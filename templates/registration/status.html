@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+{% if message %}
+  <p>{{ message }}</p>
+{% endif %}
+
+{% if link_to_profile %}
+  <a href="{% url 'users:profile' %}">Вернуться в профиль</a>
+{% else %}
+  <a href="{% url 'users:login' %}">Перейти ко входу</a>
+{% endif %}
+{% endblock %}
