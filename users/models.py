@@ -3,7 +3,7 @@ from django.db import models
 
 
 class User(AbstractUser):
-    name = models.CharField("Имя пользователя", max_length=100)
+    name = models.CharField("Имя для отображения", max_length=100)
     phone = models.CharField("Контактный номер", max_length=25)
     rating = models.FloatField("Рейтинг", default=0.0)
 

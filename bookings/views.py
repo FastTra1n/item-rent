@@ -6,11 +6,12 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.contrib.auth.mixins import LoginRequiredMixin
 
 from bookings.models import Booking
 from items.models import Item
 from rently.utils import DataMixin
-from users.models import RenterAccountLink, User
+from users.models import User
 
 from .forms import BookingFilterForm, BookingForm
 
@@ -136,7 +137,7 @@ class BookingFormViewMixin:
         return super().form_valid(form)
 
 
-class BookingCreateView(DataMixin, BookingFormViewMixin, CreateView):
+class BookingCreateView(LoginRequiredMixin, DataMixin, BookingFormViewMixin, CreateView):
     title_page = "Создание бронирования"
 
     def get_initial(self):
@@ -146,22 +147,7 @@ class BookingCreateView(DataMixin, BookingFormViewMixin, CreateView):
         return initial
 
     def form_valid(self, form):
-        auth_user = self.request.user
-        if not auth_user.is_authenticated:
-            form.add_error(None, "Войдите в систему, чтобы создать бронирование.")
-            return self.form_invalid(form)
-
-        link = (
-            RenterAccountLink.objects.select_related("renter")
-            .filter(account=self.request.user)
-            .first()
-        )
-
-        if link is None:
-            form.add_error(None, "Для этой учётной записи не настроен арендатор.")
-            return self.form_invalid(form)
-
-        form.instance.user = link.renter
+        form.instance.user = self.request.user
         return super().form_valid(form)
 
 

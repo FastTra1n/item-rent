@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from bookings.models import Booking
 
@@ -17,11 +18,37 @@ class UserBookingInline(admin.TabularInline):
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "phone", "rating")
+class UserAdmin(DjangoUserAdmin):
+    list_display = (
+        "id",
+        "username",
+        "name",
+        "phone",
+        "rating",
+        "email",
+        "is_staff",
+        "is_active",
+    )
     list_display_links = ("name",)
-    search_fields = ("name", "phone")
+    search_fields = ("name", "phone", "username", "email")
     ordering = ("name", "pk")
     list_per_page = 20
     readonly_fields = ("id",)
     inlines = (UserBookingInline,)
+
+    fieldsets = DjangoUserAdmin.fieldsets + (
+        (
+            "Личная информация",
+            {
+                "fields": (
+                    "name",
+                    "phone",
+                )
+            },
+        ),
+        ("Дополнительная информация", {"fields": ("id", "rating",)}),
+    )
+
+    add_fieldsets = DjangoUserAdmin.add_fieldsets + (
+        ("Учётная запись", {"fields": ("name", "phone", "email")}),
+    )
