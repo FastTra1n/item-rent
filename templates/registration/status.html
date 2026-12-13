@@ -1,14 +1,25 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>{{ title }}</h1>
-{% if message %}
-  <p>{{ message }}</p>
-{% endif %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-3 p-sm-4">
+        <h1 class="card-title h3 mb-3">{{ title }}</h1>
 
-{% if link_to_profile %}
-  <a href="{% url 'users:profile' %}">Вернуться в профиль</a>
-{% else %}
-  <a href="{% url 'users:login' %}">Перейти ко входу</a>
-{% endif %}
+        {% if message %}
+          <p class="alert alert-success" role="status">{{ message }}</p>
+        {% endif %}
+
+        {% if link_to_profile %}
+          <a class="btn btn-outline-secondary" href="{% url 'users:profile' %}">
+            Вернуться в профиль
+          </a>
+        {% else %}
+          <a class="btn btn-primary" href="{% url 'users:login' %}">Перейти ко входу</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}

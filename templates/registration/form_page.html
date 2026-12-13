@@ -1,32 +1,88 @@
 {% extends "base.html" %}
+{% load registration_bootstrap %}
 
 {% block content %}
-<div class="mx-auto my-4" style="max-width: 36rem">
-  <h1>{{ title }}</h1>
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-body p-3 p-sm-4">
+        <h1 class="card-title h3 mb-4">{{ title }}</h1>
 
-  {% if show_profile %}
-    <p>Логин – {{ object.username }}</p>
-  {% endif %}
+        {% if show_profile %}
+          <p class="text-start border-bottom pb-3 mb-3">
+            <span class="text-muted">Логин</span> <strong>{{ object.username }}</strong>
+          </p>
+        {% endif %}
 
-  {% if reset_confirm and not validlink %}
-    <p>Ссылка недействительна или уже использована.</p>
-    <a href="{% url 'users:password_reset' %}">Запросить новую ссылку</a>
-  {% else %}
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      {% if next %}
-        <input type="hidden" name="next" value="{{ next }}">
-      {% endif %}
-      <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
-    </form>
-  {% endif %}
+        {% if reset_confirm and not validlink %}
+          <p class="alert alert-warning" role="alert">
+            Ссылка недействительна или уже использована.
+          </p>
+          <a class="btn btn-primary" href="{% url 'users:password_reset' %}">
+            Запросить новую ссылку
+          </a>
+        {% else %}
+          <form method="post" class="text-start">
+            {% csrf_token %}
 
-  {% if show_login_links %}
-    <p class="mt-3">
-      <a href="{% url 'users:register' %}">Регистрация</a> ·
-      <a href="{% url 'users:password_reset' %}">Забыли пароль?</a>
-    </p>
-  {% endif %}
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}
+                  <p class="mb-0">{{ error }}</p>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% for hidden in form.hidden_fields %}
+              {{ hidden }}
+              {% for error in hidden.errors %}
+                <p class="alert alert-danger" role="alert">{{ error }}</p>
+              {% endfor %}
+            {% endfor %}
+
+            {% for field in form.visible_fields %}
+              <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {% registration_input field %}
+
+                {% if field.help_text %}
+                  <div class="form-text" id="{{ field.auto_id }}_helptext">
+                    {{ field.help_text }}
+                  </div>
+                {% endif %}
+
+                {% if field.errors %}
+                  <div class="invalid-feedback" id="{{ field.auto_id }}_error">
+                    {% for error in field.errors %}
+                      <div>{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+
+            {% if next %}
+              <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <div class="d-grid d-sm-flex justify-content-sm-center mt-4">
+              <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+            </div>
+          </form>
+        {% endif %}
+
+        {% if show_login_links %}
+          <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'users:register' %}">
+              Регистрация
+            </a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'users:password_reset' %}">
+              Забыли пароль?
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
