@@ -88,6 +88,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # Контекстный процессор
                 "items.context_processors.item_context",
+                "users.context_processors.navigation_context",
             ],
         },
     },
