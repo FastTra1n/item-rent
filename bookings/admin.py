@@ -26,6 +26,9 @@ class BookingAdmin(admin.ModelAdmin):
     autocomplete_fields = ("item", "user")
     actions = ("cancel_bookings", "restore_bookings")
 
+    def has_cancel_permission(self, request):
+        return request.user.has_perm("bookings.cancel_booking")
+
     @admin.display(
         description="Цена аренды",
         ordering="item__price",
@@ -33,21 +36,14 @@ class BookingAdmin(admin.ModelAdmin):
     def item_price(self, obj):
         return obj.item.price
 
-    @admin.action(description="Отменить выбранные бронирования")
+    @admin.action(permissions=["cancel"], description="Отменить выбранные бронирования")
     def cancel_bookings(self, request, queryset):
-        count = 0
-
-        for booking in queryset:
-            booking.cancel()
-            count += 1
-
-        self.message_user(
-            request,
-            f"Отменено бронирований: {count}.",
-            messages.SUCCESS,
+        count = queryset.filter(status=Booking.Status.ACTIVE).update(
+            status=Booking.Status.CANCELLED,
         )
+        self.message_user(request, f"Отменено бронирований: {count}.")
 
-    @admin.action(description="Вернуть в активные")
+    @admin.action(permissions=["change"], description="Вернуть в активные")
     def restore_bookings(self, request, queryset):
         count = queryset.update(status=Booking.Status.ACTIVE)
 

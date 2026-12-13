@@ -73,3 +73,6 @@ class Booking(models.Model):
         ordering = ["start_date", "pk"]
         verbose_name = "Бронирование"
         verbose_name_plural = "Бронирования"
+        permissions = [
+            ("cancel_booking", "Может отменять любые бронирования"),
+        ]
