@@ -304,7 +304,7 @@ python main.py
 ## Запуск тестов
 
 ```bash
-pytest tests/
+pytest
 ```
 
 ## Проверка качества кода
