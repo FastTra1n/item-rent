@@ -120,22 +120,6 @@ class BookingFormViewMixin:
     context_object_name = "booking"
     success_url = reverse_lazy("bookings:bookings")
 
-    def form_valid(self, form):
-        overlapping = Booking.objects.active().filter(
-            item=form.cleaned_data["item"],
-            start_date__lte=form.cleaned_data["end_date"],
-            end_date__gte=form.cleaned_data["start_date"],
-        )
-
-        if self.object is not None:
-            overlapping = overlapping.exclude(pk=self.object.pk)
-
-        if overlapping.exists():
-            form.add_error(None, "Вещь уже забронирована на выбранный период.")
-            return self.form_invalid(form)
-
-        return super().form_valid(form)
-
 
 class BookingCreateView(
     LoginRequiredMixin, DataMixin, BookingFormViewMixin, CreateView

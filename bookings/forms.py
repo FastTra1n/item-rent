@@ -92,3 +92,29 @@ class BookingForm(forms.ModelForm):
             raise forms.ValidationError("Нельзя начать аренду в прошлом.")
 
         return start_date
+
+    def clean(self):
+        cleaned_data = super().clean()
+        item = cleaned_data.get("item")
+        start = cleaned_data.get("start_date")
+        end = cleaned_data.get("end_date")
+    
+        if item is None or start is None or end is None or end < start:
+            return cleaned_data
+    
+        overlapping = Booking.objects.active().filter(
+            item=item,
+            start_date__lte=end,
+            end_date__gte=start,
+        )
+    
+        if self.instance.pk is not None:
+            overlapping = overlapping.exclude(pk=self.instance.pk)
+    
+        if overlapping.exists():
+            raise forms.ValidationError(
+                "Вещь уже забронирована на выбранный период.",
+                code="overlap",
+            )
+    
+        return cleaned_data
